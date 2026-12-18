@@ -3,6 +3,8 @@ backend:
   name: github
   repo: creatine67/creatine-studio
   branch: studio-admin-v3
+  base_url: https://resonant-florentine-3138b6.netlify.app
+  auth_endpoint: .netlify/functions/auth
 
 locale: 'zh_Hans'
 publish_mode: simple
