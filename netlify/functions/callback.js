@@ -1,12 +1,15 @@
+
 const crypto = require("node:crypto");
 
-const origin = "https://resonant-florentine-3138b6.netlify.app";
+const origin =
+  "https://resonant-florentine-3138b6.netlify.app";
 
 exports.handler = async (event) => {
   const headers = {
     "Content-Type": "text/html; charset=utf-8",
     "Cache-Control": "no-store",
-    "Set-Cookie": "oauth_state=; Path=/.netlify/functions/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"
+    "Set-Cookie":
+      "oauth_state=; Path=/.netlify/functions/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"
   };
 
   const fail = (statusCode, body) => ({
@@ -19,13 +22,28 @@ exports.handler = async (event) => {
     return fail(405, "Method not allowed");
   }
 
-  const { code, state } = event.queryStringParameters || {};
-  const cookie = event.headers.cookie || event.headers.Cookie || "";
-  const savedState = cookie.match(/(?:^|;\s*)oauth_state=([a-f0-9]{64})(?:;|$)/)?.[1];
+  const { code, state } =
+    event.queryStringParameters || {};
 
-  if (!code || !state || !savedState ||
-      !/^[a-f0-9]{64}$/.test(state) ||
-      !crypto.timingSafeEqual(Buffer.from(state), Buffer.from(savedState))) {
+  const cookie =
+    event.headers.cookie ||
+    event.headers.Cookie ||
+    "";
+
+  const savedState = cookie.match(
+    /(?:^|;\s*)oauth_state=([a-f0-9]{64})(?:;|$)/
+  )?.[1];
+
+  if (
+    !code ||
+    !state ||
+    !savedState ||
+    !/^[a-f0-9]{64}$/.test(state) ||
+    !crypto.timingSafeEqual(
+      Buffer.from(state),
+      Buffer.from(savedState)
+    )
+  ) {
     return fail(403, "Invalid OAuth state");
   }
 
@@ -49,7 +67,8 @@ exports.handler = async (event) => {
           client_id: clientId,
           client_secret: clientSecret,
           code,
-          redirect_uri: origin + "/.netlify/functions/callback"
+          redirect_uri:
+            origin + "/.netlify/functions/callback"
         })
       }
     );
@@ -60,13 +79,16 @@ exports.handler = async (event) => {
       return fail(401, "GitHub authorization failed");
     }
 
-    const userResponse = await fetch("https://api.github.com/user", {
-      headers: {
-        Authorization: "Bearer " + data.access_token,
-        Accept: "application/vnd.github+json",
-        "User-Agent": "CREATINE-STUDIO"
+    const userResponse = await fetch(
+      "https://api.github.com/user",
+      {
+        headers: {
+          Authorization: "Bearer " + data.access_token,
+          Accept: "application/vnd.github+json",
+          "User-Agent": "CREATINE-STUDIO"
+        }
       }
-    });
+    );
 
     const user = await userResponse.json();
 
@@ -76,58 +98,85 @@ exports.handler = async (event) => {
 
     const message = JSON.stringify(
       "authorization:github:success:" +
-      JSON.stringify({
-        token: data.access_token,
-        provider: "github"
-      })
+        JSON.stringify({
+          token: data.access_token,
+          provider: "github"
+        })
     ).replace(/</g, "\\u003c");
 
     return {
       statusCode: 200,
       headers,
-      body: `<!DOCTYPE html>
+      body: `
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CREATINE STUDIO 登录</title>
+  <meta charset="utf-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+  <title>CREATINE STUDIO</title>
 </head>
-<body style="font-family:system-ui;padding:30px;background:#111;color:#fff;">
-<h2>CREATINE STUDIO</h2>
-<p id="status">GitHub 授权成功，正在连接管理后台。</p>
-<script>
-(function () {
-  const origin = ${JSON.stringify(origin)};
-  const status = document.getElementById("status");
 
-  if (!window.opener || window.opener.closed) {
-    status.textContent = "授权成功，但未找到原后台窗口。";
-    return;
-  }
+<body style="background:#111;color:#fff;padding:30px;font-family:system-ui">
 
-  function receiveMessage(event) {
-    if (event.origin !== origin ||
-        event.source !== window.opener) return;
+  <h2>CREATINE STUDIO</h2>
 
-    window.opener.postMessage(${message}, origin);
-    status.textContent = "登录凭证已发送，请返回原后台页面。";
-    window.removeEventListener("message", receiveMessage);
-  }
+  <p id="status">GitHub 授权成功，正在连接后台……</p>
 
-  window.addEventListener("message", receiveMessage);
-  window.opener.postMessage("authorizing:github", origin);
+  <button id="retry" style="padding:12px 20px">
+    重新发送登录凭证
+  </button>
 
-  setTimeout(function () {
-    if (status.textContent.includes("正在连接")) {
-      status.textContent = "授权成功，但后台未响应通信请求。";
-    }
-  }, 3000);
-})();
-</script>
+  <script>
+    (function () {
+      const origin = ${JSON.stringify(origin)};
+      const message = ${message};
+      const status = document.getElementById("status");
+
+      function sendAuthorization() {
+        if (!window.opener || window.opener.closed) {
+          status.textContent =
+            "授权成功，但未找到原后台窗口。";
+          return;
+        }
+
+        window.opener.postMessage(message, origin);
+
+        status.textContent =
+          "登录凭证已发送，请返回原后台页面。";
+      }
+
+      window.addEventListener("message", function (event) {
+        if (
+          event.origin === origin &&
+          event.source === window.opener
+        ) {
+          sendAuthorization();
+        }
+      });
+
+      if (window.opener && !window.opener.closed) {
+        window.opener.postMessage(
+          "authorizing:github",
+          origin
+        );
+
+        setTimeout(sendAuthorization, 500);
+      } else {
+        status.textContent =
+          "授权成功，但未找到原后台窗口。";
+      }
+
+      document.getElementById("retry")
+        .addEventListener("click", sendAuthorization);
+    })();
+  </script>
+
 </body>
 </html>`
     };
-  } catch {
+
+  } catch (error) {
     return fail(500, "OAuth request failed");
   }
 };
