@@ -1,0 +1,37 @@
+
+backend:
+  name: github
+  repo: creatine67/creatine-studio
+  branch: studio-admin-v3
+
+locale: 'zh_Hans'
+publish_mode: simple
+
+media_folder: "assets/uploads"
+public_folder: "/assets/uploads"
+
+collections:
+  - name: "settings"
+    label: "官网管理"
+    files:
+      - name: "homepage"
+        label: "首页设置"
+        file: "content/homepage.json"
+        format: json
+        fields:
+          - {label: "工作室名称", name: "title", widget: "string"}
+          - {label: "宣传语", name: "tagline", widget: "string"}
+          - {label: "工作室介绍", name: "description", widget: "text"}
+          - {label: "商务邮箱", name: "email", widget: "string"}
+  - name: "projects"
+    label: "影视作品管理"
+    folder: "content/projects"
+    create: true
+    extension: json
+    format: json
+    fields:
+      - {label: "作品名称", name: "title", widget: "string"}
+      - {label: "作品分类", name: "category", widget: "string"}
+      - {label: "作品封面", name: "cover", widget: "image"}
+      - {label: "视频链接", name: "video", widget: "string", required: false}
+      - {label: "作品介绍", name: "description", widget: "text"}
