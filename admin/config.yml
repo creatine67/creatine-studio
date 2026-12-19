@@ -25,6 +25,7 @@ collections:
           - {label: "宣传语", name: "tagline", widget: "string"}
           - {label: "工作室介绍", name: "description", widget: "text"}
           - {label: "商务邮箱", name: "email", widget: "string"}
+
   - name: "projects"
     label: "影视作品管理"
     folder: "content/projects"
@@ -35,5 +36,13 @@ collections:
       - {label: "作品名称", name: "title", widget: "string"}
       - {label: "作品分类", name: "category", widget: "string"}
       - {label: "作品封面", name: "cover", widget: "image"}
-      - {label: "视频链接", name: "video", widget: "string", required: false}
+      - label: "上传视频或填写视频地址"
+        name: "video"
+        widget: "file"
+        required: false
+        choose_url: true
+        media_library:
+          allow_multiple: false
+          config:
+            max_file_size: 20971520
       - {label: "作品介绍", name: "description", widget: "text"}
